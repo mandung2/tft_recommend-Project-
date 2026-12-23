@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper 
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.property.mapper.MetaMapper">
+	<select id="selectMetaRank" resultType="com.example.tftRecommend.dto.GameMetaDTO">
+		SELECT M.META_ID,
+		       M.META_NAME,
+		       COUNT(*) AS GAMES,
+		       ROUND(AVG(R.PLACEMENT), 2) AS AVG_PLACEMENT,
+		       ROUND(SUM(CASE WHEN R.PLACEMENT &lt;= 4 THEN 1 ELSE 0 END) * 100 / COUNT(*)) AS TOP4_RATE,
+		       ROUND(SUM(CASE WHEN R.PLACEMENT = 1 THEN 1 ELSE 0 END) * 100 / COUNT(*)) AS WIN_RATE
+		FROM GAME_META M
+		JOIN GAME_RESULT R ON M.META_ID = R.META_ID
+		WHERE R.GAME_DATETIME &gt;= #{patchStart}
+		GROUP BY M.META_ID, M.META_NAME
+		HAVING COUNT(*) &gt;= #{minGames}
+		ORDER BY AVG_PLACEMENT
+	</select>
+</mapper>

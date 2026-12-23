@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper 
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+  
+  <mapper namespace="com.example.tftRecommend.mapper.GameMapper">
+  	<!--새 판인지 (새 판 ->0)-->
+  	<select id="countMatch" resultType="int">
+		SELECT COUNT(*) 
+		FROM GAME_RESULT 
+		WHERE MATCH_ID = #{matchId}
+	</select>
+ 	<!--메타 정보 가져오기 -->
+	<insert id="mergeMeta">
+		MERGE INTO GAME_META M
+		USING DUAL
+		ON (M.META_KEY = #{metaKey})
+		WHEN NOT MATCHED THEN
+			INSERT (META_ID, META_KEY, META_NAME)
+			VALUES (SEQ_META.NEXTVAL, #{metaKey}, #{metaName})
+	</insert>
+
+	<!--메타 정보-->
+	<select id="selectMetaId" resultType="int">
+		SELECT META_ID FROM GAME_META WHERE META_KEY = #{metaKey}
+	</select>
+
+	<!--게임 결과-->
+	<select id="selectNextResultId" resultType="int">
+		SELECT SEQ_RESULT.NEXTVAL FROM DUAL
+	</select>
+
+	<!--게임 결과 저장-->
+	<insert id="insertResult">
+		INSERT INTO GAME_RESULT (RESULT_ID, MATCH_ID, PLACEMENT, GAME_DATETIME, COLLECTED_DATE, META_ID)
+		VALUES (#{resultId}, #{matchId}, #{placement}, #{gameDatetime}, SYSDATE, #{metaId})
+	</insert>
+
+	<!--기물-->
+	<select id="selectNextUnitId" resultType="int">
+		SELECT SEQ_UNIT.NEXTVAL FROM DUAL
+	</select>
+
+	<!--기물 저장-->
+	<insert id="insertUnit">
+		INSERT INTO GAME_UNIT (UNIT_ID, CHARACTER_ID, STAR, RESULT_ID)
+		VALUES (#{unitId}, #{characterId}, #{star}, #{resultId})
+	</insert>
+
+	<!--아이템 저장-->
+	<insert id="insertItems">
+		INSERT INTO GAME_ITEMS (ITEMS_ID, ITEMS_NAME, UNIT_ID)
+		VALUES (SEQ_ITEMS.NEXTVAL, #{itemsName}, #{unitId})
+	</insert>
+	
+	<!--수집 현황-->
+	<select id="selectGameCount" resultType="int">
+		SELECT COUNT(DISTINCT MATCH_ID) FROM GAME_RESULT
+	</select>
+
+	<select id="selectLastCollected" resultType="string">
+		SELECT TO_CHAR(MAX(COLLECTED_DATE), 'YYYY-MM-DD HH24:MI') FROM GAME_RESULT
+	</select>
+  </mapper>

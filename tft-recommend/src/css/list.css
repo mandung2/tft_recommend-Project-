@@ -1,0 +1,60 @@
+/* =================================
+   목록 화면 공통 (덱 추천 목록 · 메타 순위)
+   ================================= */
+.back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.page-title { margin-bottom: 22px; }
+.page-title h1 { font-size: 36px; }
+.page-title p { margin: 8px 0 0; }
+
+/* 내가 고른 기물 상자 */
+.my-pick {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 24px;
+  margin-bottom: 22px;
+}
+
+.my-pick-units { display: flex; gap: 12px; flex: 1; flex-wrap: wrap; }
+.my-pick-unit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* 정렬 탭 줄 */
+.list-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* 덱 한 줄 */
+.deck-rows { display: flex; flex-direction: column; gap: 12px; }
+
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+}
+
+.deck-row-main { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.deck-row-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deck-row-title h3 { font-size: 18px; margin-right: 4px; }
+
+/* 내가 고른 기물은 굵은 금색 테두리 */
+.unit.mine { border: 3px solid var(--gold); }
+
+.deck-row-stats { display: flex; gap: 22px; }
+.deck-row-stats div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.deck-row-stats b { font-family: 'Jua', sans-serif; font-size: 20px; font-weight: 400; }
+
+.more-btn {
+  display: flex;
+  margin: 24px auto 0;
+  min-width: 220px;
+}

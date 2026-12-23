@@ -1,0 +1,210 @@
+/* =================================
+   게시판 (목록 · 상세 · 작성 · 수정)
+   ================================= */
+
+/* ----- 목록 ----- */
+.board-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.board-top h1 { font-size: 36px; }
+.board-top p { margin: 8px 0 0; }
+.board-top .btn { min-height: 48px; padding: 0 24px; }
+
+.board-search {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+}
+
+.board-search .btn { flex: none; min-height: 48px; padding: 0 28px; }
+
+.board-table { padding: 0; overflow: hidden; }
+
+.board-row {
+  display: grid;
+  grid-template-columns: 70px 1fr 140px 120px 70px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.board-row .board-title { text-align: left; color: var(--text); font-size: 15px; }
+.board-row .board-title:hover { color: #fff; text-decoration: underline; }
+
+.board-head {
+  border-top: none;
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+  color: var(--sub);
+}
+
+.board-head span:nth-child(2) { text-align: left; }
+
+.board-empty { margin: 0; padding: 40px; text-align: center; color: var(--sub); }
+
+.paging {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.paging .btn { min-width: 44px; padding: 0; }
+
+/* ----- 상세 ----- */
+/* 상세·작성·수정은 폭을 조금 좁게 */
+.board-narrow { max-width: 860px; margin: 0 auto; }
+
+.post { display: flex; flex-direction: column; gap: 22px; margin-bottom: 20px; }
+.post-head { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.post-head h1 { font-size: 30px; margin-bottom: 12px; }
+.post-info { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.post-btns { display: flex; gap: 8px; }
+.post-btns .btn { min-height: 38px; }
+
+/* white-space: pre-wrap → 글에 넣은 줄바꿈을 그대로 보여 준다 */
+.post-content { margin: 0; line-height: 1.8; white-space: pre-wrap; }
+
+.post-photo {
+  height: 320px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sub);
+}
+
+/* 실제 사진이 들어가면 */
+.post-photo img { max-width: 100%; border-radius: 20px; }
+
+/* 댓글 */
+.comments { display: flex; flex-direction: column; gap: 4px; }
+.comments h2 { font-size: 20px; margin-bottom: 10px; }
+
+.comment-write { display: flex; gap: 8px; margin-bottom: 10px; }
+.comment-write .btn { flex: none; min-height: 48px; padding: 0 24px; }
+
+.comment-login {
+  display: block;
+  padding: 16px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  text-align: center;
+}
+
+.comment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.comment-profile {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b52b0, #2b2660);
+}
+
+.comment-body { flex: 1; }
+.comment-body p { margin: 4px 0 0; }
+
+.btn-small { min-height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* ----- 작성 · 수정 ----- */
+.write-form { display: flex; flex-direction: column; gap: 20px; padding: 36px 40px; }
+.write-form h1 { font-size: 30px; }
+.write-form > div > p { margin: 6px 0 0; }
+
+/* 사진 첨부 칸 */
+.photo-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px dashed var(--line);
+}
+
+.photo-preview {
+  position: relative;
+  width: 110px;
+  height: 110px;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.photo-preview button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+
+.photo-add {
+  width: 110px;
+  height: 110px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.photo-add span { font-size: 12px; color: var(--sub); }
+.photo-add:hover { background: rgba(255, 255, 255, 0.1); }
+
+.write-btns { display: flex; justify-content: flex-end; gap: 10px; }
+.write-btns .btn { min-height: 48px; padding: 0 28px; }
+
+/* 수정 화면: 원래 사진 자리, 새 사진 표시 */
+.photo-old {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--sub);
+}
+
+.photo-new {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--point);
+  font-size: 10px;
+  font-weight: 700;
+}
