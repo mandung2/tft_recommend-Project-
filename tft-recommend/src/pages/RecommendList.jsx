@@ -1,34 +1,10 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useState, useEffect } from "react";
+import { Link, useParams } from "react-router";
+import "../css/list.css";
 
-// ===== 화면 확인용 가짜 데이터 (나중에 Spring API로 바꿈) =====
-// 내가 고른 기물 (나중에는 메인에서 고른 기물을 주소로 받아 옴)
-const MY_UNITS = [
-  { id: "u1", name: "기물1", cost: 1 },
-  { id: "u2", name: "기물2", cost: 2 },
-  { id: "u3", name: "기물3", cost: 3 },
-  { id: "u4", name: "기물4", cost: 4 },
-  { id: "u5", name: "기물5", cost: 5 },
-];
-
-// 덱 10개씩 만들어 주는 함수 (start번부터)
-function makeDecks(start) {
-  const list = [];
-  for (let i = start; i < start + 10; i++) {
-    list.push({
-      metaId: i,
-      metaName: `[시너지 A + 시너지 B] ${i}`,
-      traits: ["[시너지 A] 6", "[시너지 B] 4"],
-      match: Math.max(1, 5 - Math.floor((i - 1) / 3)),     // 기물 일치 수 (5, 5, 5, 4, 4, 4 …)
-      avgPlacement: (3.2 + (i % 7) * 0.15).toFixed(2),
-      top4Rate: 65 - (i % 9) * 2,
-      games: 300 - i * 9,
-      // 덱의 기물 8개 중 앞쪽 일부가 내 기물이라고 가정
-      units: [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `d${i}_${n}`, mine: n < Math.max(1, 5 - Math.floor((i - 1) / 3)) })),
-    });
-  }
-  return list;
-}
+// Data Dragon (라이엇 공식 게임 데이터)
+const DD_URL = "https://ddragon.leagueoflegends.com/cdn/16.24.1";
+const unitImage = (id) => DD_URL + "/img/tft-champion/" + id + ".png";
 
 const SORTS = [
   { key: "recommend", label: "추천순" },
@@ -37,8 +13,43 @@ const SORTS = [
 ];
 
 function RecommendList() {
-  const [decks, setDecks] = useState(makeDecks(1));   // 지금까지 보여 준 덱
-  const [sort, setSort] = useState("recommend");      // 정렬 기준
+  const { units } = useParams();                       // 없으면 undefined
+  const ids = units ? units.split(",") : [];           // 없으면 빈 배열
+
+  const [myUnits, setMyUnits] = useState([]);      // 내가 고른 기물 (이름·코스트)
+  const [decks, setDecks] = useState([]);          // 추천 덱 전체
+  const [sort, setSort] = useState("recommend");   // 정렬 기준
+  const [count, setCount] = useState(10);          // 지금 몇 개까지 보여 주는지
+
+  // 내가 고른 기물 : Data Dragon에서 이름·코스트 찾기
+  useEffect(() => {
+    fetch(DD_URL + "/data/ko_KR/tft-champion.json")
+      .then((res) => res.json())
+      .then((champData) => {
+        const list = [];
+        ids.forEach((id) => {
+          const c = champData.data[id];
+          if (c) list.push({ id: c.id, name: c.name, cost: c.cost });
+        });
+        setMyUnits(list);
+      });
+  }, [units]);
+
+  // 추천 덱 : 메타 전체를 받아서 메인과 같은 방식으로 계산
+  useEffect(() => {
+    fetch("/api/meta/rank")
+      .then((res) => res.json())
+      .then((data) => {
+        const list = [];
+        data.forEach((meta) => {
+          const match = meta.units.filter((id) => ids.includes(id)).length;
+          if (match > 0) {
+            list.push({ ...meta, match: match });
+          }
+        });
+        setDecks(list);
+      });
+  }, [units]);
 
   // 정렬: 원래 배열은 그대로 두고 복사해서 정렬한다
   const sorted = [...decks];
@@ -50,11 +61,27 @@ function RecommendList() {
     sorted.sort((a, b) => b.top4Rate - a.top4Rate);
   }
 
-  // 더 보기: 다음 10개를 뒤에 이어 붙인다 (나중에 fetch로 바꿈)
-  const loadMore = () => {
-    setDecks([...decks, ...makeDecks(decks.length + 1)]);
-  };
+  // 앞에서 count개만 보여 주기
+  const shown = sorted.slice(0, count);
 
+  // 더 보기: 10개 더
+  const loadMore = () => {
+    setCount(count + 10);
+  };
+  
+  
+  // 네비에서 바로 들어와서 고른 기물이 없을 때
+  if (ids.length === 0) {
+    return (
+      <>
+        <div className="page-title">
+          <h1>나에게 맞는 덱 추천</h1>
+          <p className="sub">메인에서 가지고 있는 기물을 먼저 골라 주세요</p>
+        </div>
+        <Link to="/" className="btn btn-primary">기물 고르러 가기 →</Link>
+      </>
+    );
+  }
   return (
     <>
       <Link to="/" className="back">‹ 기물 다시 고르기</Link>
@@ -62,17 +89,17 @@ function RecommendList() {
       <div className="page-title">
         <h1>나에게 맞는 덱 추천</h1>
         <p className="sub">
-          고른 기물이 많이 들어간 덱 순 · 같으면 평균 등수 좋은 순 · 패치 [00.00] · 20판 이상 · 총 {decks.length}개
+          고른 기물이 많이 들어간 덱 순 · 같으면 평균 등수 좋은 순 · 패치 19.2b · 20판 이상 · 총 {decks.length}개
         </p>
       </div>
 
       {/* 내가 고른 기물 */}
       <section className="card my-pick">
-        <span className="sub">내가 고른 기물 <b>{MY_UNITS.length}</b>개</span>
+        <span className="sub">내가 고른 기물 <b>{myUnits.length}</b>개</span>
         <div className="my-pick-units">
-          {MY_UNITS.map((u) => (
+          {myUnits.map((u) => (
             <div key={u.id} className="my-pick-unit">
-              <span className={`unit cost${u.cost}`}></span>
+              <img src={unitImage(u.id)} alt={u.name} className={`unit cost${u.cost}`} />
               <span className="sub">{u.name}</span>
             </div>
           ))}
@@ -94,21 +121,26 @@ function RecommendList() {
         </div>
       </div>
 
+      {/* 추천이 없을 때 */}
+      {decks.length === 0 && (
+        <p className="sub">고른 기물로 갈 만한 덱이 없어요. 다른 기물도 골라 보세요!</p>
+      )}
+
       {/* 추천 목록 */}
       <div className="deck-rows">
-        {sorted.map((deck, i) => (
+        {shown.map((deck, i) => (
           <div key={deck.metaId} className="card deck-row">
             <span className={`rank-no no${i + 1}`}>{i + 1}</span>
 
             <div className="deck-row-main">
               <div className="deck-row-title">
                 <h3>{deck.metaName}</h3>
-                <span className="chip match">기물 일치 {deck.match}/{MY_UNITS.length}</span>
-                {deck.traits.map((t) => <span key={t} className="chip">{t}</span>)}
+                <span className="chip match">기물 일치 {deck.match}/{deck.units.length}</span>
               </div>
               <div className="deck-units">
-                {deck.units.map((u) => (
-                  <span key={u.id} className={u.mine ? "unit mine" : "unit"}></span>
+                {deck.units.map((id) => (
+                  <img key={id} src={unitImage(id)} alt={id}
+                    className={ids.includes(id) ? "unit mine" : "unit"} />
                 ))}
               </div>
             </div>
@@ -124,7 +156,9 @@ function RecommendList() {
         ))}
       </div>
 
-      <button type="button" className="btn more-btn" onClick={loadMore}>더 보기 (10개씩) ↓</button>
+      {count < sorted.length && (
+        <button type="button" className="btn more-btn" onClick={loadMore}>더 보기 (10개씩) ↓</button>
+      )}
     </>
   );
 }

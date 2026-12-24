@@ -21,6 +21,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Main />} />
           <Route path="/recommend/forme" element={<RecommendList />} />
+          <Route path="/recommend/forme/:units" element={<RecommendList />} />
           <Route path="/recommend/detail/:id" element={<MetaDetail />} />
           <Route path="/recommend/rank" element={<MetaRank />} />
           <Route path="/member/login" element={<Login />} />

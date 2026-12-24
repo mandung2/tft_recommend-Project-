@@ -101,3 +101,29 @@
 
 /* 아래 버튼 */
 .detail-bottom { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+
+/* 아이템 말풍선 */
+.detail-unit .items .item-wrap {
+  position: relative;          /* 말풍선 위치 기준 */
+  display: inline-block;
+}
+.detail-unit .items .item-wrap .tooltip {
+  display: none;               /* 평소엔 숨김 */
+  position: absolute;
+  bottom: 110%;                /* 아이템 바로 위 */
+  left: 50%;
+  transform: translateX(-50%); /* 가운데 정렬 */
+  width: auto;
+  height: auto;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(20, 10, 40, 0.95);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;         /* 한 줄로 */
+  z-index: 10;
+}
+.detail-unit .items .item-wrap:hover .tooltip {
+  display: block;              /* 마우스 올리면 보임 */
+}

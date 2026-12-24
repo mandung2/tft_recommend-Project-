@@ -30,4 +30,33 @@
 		ORDER BY COUNT(*) DESC
 		FETCH FIRST 8 ROWS ONLY
 	</select>
+	
+		<!-- 메타 상세 : 메타 하나의 통계 (순위 쿼리에서 META_ID 조건만 추가) -->
+	<select id="selectMetaDetail" resultType="com.example.tftRecommend.dto.GameMetaDTO">
+		SELECT M.META_ID, M.META_NAME,
+			COUNT(*) AS GAMES,
+			ROUND(AVG(R.PLACEMENT), 2) AS AVG_PLACEMENT,
+			ROUND(SUM(CASE WHEN R.PLACEMENT &lt;= 4 THEN 1 ELSE 0 END) * 100 / COUNT(*)) AS TOP4_RATE,
+			ROUND(SUM(CASE WHEN R.PLACEMENT = 1 THEN 1 ELSE 0 END) * 100 / COUNT(*)) AS WIN_RATE
+		FROM GAME_META M
+		JOIN GAME_RESULT R ON M.META_ID = R.META_ID
+		WHERE M.META_ID = #{metaId}
+		  AND R.GAME_DATETIME &gt;= #{patchStart}
+		GROUP BY M.META_ID, M.META_NAME
+	</select>
+
+	<!-- 메타 상세 : 이 메타에서 이 기물이 많이 쓴 아이템 3개 (재료 아이템 제외) -->
+	<select id="selectUnitItems" resultType="string">
+		SELECT I.ITEMS_NAME
+		FROM GAME_RESULT R
+		JOIN GAME_UNIT U ON R.RESULT_ID = U.RESULT_ID
+		JOIN GAME_ITEMS I ON U.UNIT_ID = I.UNIT_ID
+		WHERE R.META_ID = #{metaId}
+		  AND U.CHARACTER_ID = #{characterId}
+		  AND R.GAME_DATETIME &gt;= #{patchStart}
+		  AND I.ITEMS_NAME NOT LIKE '%Component%'
+		GROUP BY I.ITEMS_NAME
+		ORDER BY COUNT(*) DESC
+		FETCH FIRST 3 ROWS ONLY
+	</select>
 </mapper>

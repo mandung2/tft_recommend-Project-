@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import "../css/list.css";
 
+// Data Dragon 기물 이미지 (아이콘 이름 = 기물 ID)
+const DD_URL = "https://ddragon.leagueoflegends.com/cdn/16.24.1";
+const unitImage = (id) => DD_URL + "/img/tft-champion/" + id + ".png";
+
 const SORTS = [
   { key: "avg", label: "평균 등수순" },
   { key: "top4", label: "순방률순" },
@@ -74,9 +78,14 @@ function MetaRank() {
           <div key={meta.metaId} className="card deck-row">
             <span className={`rank-no no${i + 1}`}>{i + 1}</span>
 
-            <div className="deck-row-main">
+             <div className="deck-row-main">
               <div className="deck-row-title">
                 <h3>{meta.metaName}</h3>
+              </div>
+              <div className="deck-units">
+                {meta.units.map((id) => (
+                  <img key={id} src={unitImage(id)} alt={id} className="unit" />
+                ))}
               </div>
             </div>
 

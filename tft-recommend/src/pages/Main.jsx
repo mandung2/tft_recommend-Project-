@@ -182,7 +182,7 @@ function Main() {
             <h2>나에게 맞는 덱 추천</h2>
             <p className="sub">고른 기물이 많이 들어간 덱 중 성적이 좋은 순</p>
           </div>
-          {showResult && <Link to="/recommend/forme" className="more">더보기 ›</Link>}
+          {showResult && <Link to={`/recommend/forme/${selected.map((u) => u.id).join(",")}`} className="more">더보기 ›</Link>}
         </div>
 
         {showResult ? (

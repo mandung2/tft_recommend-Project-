@@ -1,9 +1,11 @@
 package com.example.tftRecommend.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.tftRecommend.dto.GameMetaDTO;
@@ -18,5 +20,12 @@ public class MetaController {
 	@GetMapping("/api/meta/rank")
 	public List<GameMetaDTO> rank(){
 		return metaService.getMetaRank();
+	}
+		
+//	메타 상세 
+	@GetMapping ("/api/meta/detail/{metaId}")
+	public Map<String, Object>detail(@PathVariable("metaId")int metaId){
+		return metaService.getMetaDetail(metaId);
+	
 	}
 }

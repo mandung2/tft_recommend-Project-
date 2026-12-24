@@ -58,3 +58,11 @@
   margin: 24px auto 0;
   min-width: 220px;
 }
+
+/* 내가 고른 기물 : 긴 이름은 띄어쓰기에서 두 줄로 */
+.my-pick-unit .sub {
+  width: 56px;            /* 이미지 폭 정도로 고정 */
+  text-align: center;
+  word-break: keep-all;   /* 한글을 글자 중간에서 자르지 않고 띄어쓰기에서만 줄바꿈 */
+  line-height: 1.3;
+}
