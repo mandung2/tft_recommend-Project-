@@ -1,25 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import "../css/list.css";
-
-// ===== 화면 확인용 가짜 데이터 (나중에 Spring API로 바꿈) =====
-// 덱 10개씩 만들어 주는 함수 (start번부터)
-function makeMetas(start) {
-  const list = [];
-  for (let i = start; i < start + 10; i++) {
-    list.push({
-      metaId: i,
-      metaName: `[메타 이름] ${i}`,
-      traits: ["[시너지 A]", "[시너지 B]"],
-      avgPlacement: (3.1 + i * 0.07).toFixed(2),
-      top4Rate: 68 - i,
-      winRate: 18 - Math.floor(i / 2),
-      games: 400 - (i % 6) * 40,
-      units: [1, 2, 3, 4, 5, 6, 7, 8],
-    });
-  }
-  return list;
-}
 
 const SORTS = [
   { key: "avg", label: "평균 등수순" },
@@ -28,8 +9,16 @@ const SORTS = [
 ];
 
 function MetaRank() {
-  const [metas, setMetas] = useState(makeMetas(1));   // 지금까지 보여 준 메타
-  const [sort, setSort] = useState("avg");            // 정렬 기준
+  const [metas, setMetas] = useState([]);       // 전체 메타 (Spring에서 받아 옴)
+  const [sort, setSort] = useState("avg");      // 정렬 기준
+  const [count, setCount] = useState(10);       // 지금 몇 개까지 보여 주는지
+
+  // 화면 열릴 때 메타 순위 불러오기
+  useEffect(() => {
+    fetch("/api/meta/rank")
+      .then((res) => res.json())
+      .then((data) => setMetas(data));
+  }, []);
 
   // 정렬: 복사해서 정렬한다
   const sorted = [...metas];
@@ -41,9 +30,12 @@ function MetaRank() {
     sorted.sort((a, b) => b.games - a.games);
   }
 
-  // 더 보기: 다음 10개를 뒤에 이어 붙인다 (나중에 fetch로 바꿈)
+  // 앞에서 count개만 보여 주기
+  const shown = sorted.slice(0, count);
+
+  // 더 보기: 10개 더 보여 주기
   const loadMore = () => {
-    setMetas([...metas, ...makeMetas(metas.length + 1)]);
+    setCount(count + 10);
   };
 
   return (
@@ -53,7 +45,7 @@ function MetaRank() {
       <div className="page-title">
         <h1>메타 순위 ♛</h1>
         <p className="sub">
-          기물 선택 없이, 지금 패치에서 성적이 좋은 덱 · 패치 [00.00] · 20판 이상 · 총 {metas.length}개
+          기물 선택 없이, 지금 패치에서 성적이 좋은 덱 · 패치 19.2b · 20판 이상 · 총 {metas.length}개
         </p>
       </div>
 
@@ -71,19 +63,20 @@ function MetaRank() {
         </div>
       </div>
 
+      {/* 데이터가 없을 때 */}
+      {metas.length === 0 && (
+        <p className="sub">아직 20판 이상 모인 메타가 없어요. 데이터를 더 모으는 중이에요.</p>
+      )}
+
       {/* 순위 목록 */}
       <div className="deck-rows">
-        {sorted.map((meta, i) => (
+        {shown.map((meta, i) => (
           <div key={meta.metaId} className="card deck-row">
             <span className={`rank-no no${i + 1}`}>{i + 1}</span>
 
             <div className="deck-row-main">
               <div className="deck-row-title">
                 <h3>{meta.metaName}</h3>
-                {meta.traits.map((t) => <span key={t} className="chip">{t}</span>)}
-              </div>
-              <div className="deck-units">
-                {meta.units.map((n) => <span key={n} className="unit"></span>)}
               </div>
             </div>
 
@@ -99,7 +92,10 @@ function MetaRank() {
         ))}
       </div>
 
-      <button type="button" className="btn more-btn" onClick={loadMore}>더 보기 (10개씩) ↓</button>
+      {/* 더 보여 줄 게 남았을 때만 버튼 */}
+      {count < sorted.length && (
+        <button type="button" className="btn more-btn" onClick={loadMore}>더 보기 (10개씩) ↓</button>
+      )}
     </>
   );
 }

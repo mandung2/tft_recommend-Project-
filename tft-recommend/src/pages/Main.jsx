@@ -1,44 +1,57 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
-import "../css/main.css";  
+import "../css/main.css";
 
-// ===== 화면 확인용 가짜 데이터 (나중에 Data Dragon · Spring API로 바꿈) =====
-// cost : 1~5, 7코스트 / unlock : 해금해야 쓸 수 있는 기물인지 (tft-unlockable.json에 있으면 true)
-const UNITS = [];
-[1, 2, 3, 4, 5, 7].forEach((cost) => {
-  const count = cost === 7 ? 4 : 6;
-  for (let i = 1; i <= count; i++) {
-    UNITS.push({
-      id: `unit${cost}_${i}`,
-      name: `${cost}코 기물${i}`,
-      cost: cost,
-      unlock: cost === 7 || i === 6,                         // 화면 확인용: 7코 전부 + 코스트마다 1개
-      unlockText: "[해금 조건] 예: 레벨 7 + 특정 시너지 활성화",
-    });
-  }
-});
+// Data Dragon (라이엇 공식 게임 데이터, 키 필요 없음)
+const DD_URL = "https://ddragon.leagueoflegends.com/cdn/16.24.1";
 
-const RECOMMENDS = [
-  { metaId: 1, metaName: "[시너지 A + 시너지 B]", match: "5/8", avgPlacement: 3.42, top4Rate: 61, games: 120 },
-  { metaId: 2, metaName: "[시너지 C + 시너지 D]", match: "4/8", avgPlacement: 3.88, top4Rate: 55, games: 96 },
-  { metaId: 3, metaName: "[시너지 E + 시너지 F]", match: "4/9", avgPlacement: 4.01, top4Rate: 52, games: 74 },
-];
-
-const RANKS = [
-  { metaId: 4, metaName: "[메타 이름]", avgPlacement: 3.12, top4Rate: 66 },
-  { metaId: 5, metaName: "[메타 이름]", avgPlacement: 3.35, top4Rate: 62 },
-  { metaId: 6, metaName: "[메타 이름]", avgPlacement: 3.51, top4Rate: 60 },
-  { metaId: 7, metaName: "[메타 이름]", avgPlacement: 3.64, top4Rate: 58 },
-  { metaId: 8, metaName: "[메타 이름]", avgPlacement: 3.70, top4Rate: 57 },
-];
+// 기물 ID → 얼굴 이미지 주소 (Data Dragon 아이콘 이름 = 기물 ID)
+const unitImage = (id) => DD_URL + "/img/tft-champion/" + id + ".png";
 
 const COST_TABS = ["전체", 1, 2, 3, 4, 5, 7];
 
 function Main() {
-  const [selected, setSelected] = useState([]);     // 내가 고른 기물 (최대 10개)
-  const [cost, setCost] = useState("전체");          // 지금 보고 있는 코스트 탭
-  const [keyword, setKeyword] = useState("");        // 기물 검색어
+  const [selected, setSelected] = useState([]);       // 내가 고른 기물 (최대 10개)
+  const [cost, setCost] = useState("전체");            // 지금 보고 있는 코스트 탭
+  const [keyword, setKeyword] = useState("");          // 기물 검색어
   const [showResult, setShowResult] = useState(false); // 추천 결과를 보여 줄지
+  const [units, setUnits] = useState([]);             // 전체 기물 (Data Dragon)
+  const [metas, setMetas] = useState([]);             // 전체 메타 (핵심 기물 포함)
+  const [recommends, setRecommends] = useState([]);   // 추천 결과
+
+  // 화면 열릴 때 기물 목록 만들기 : 해금 기물 목록 → 전체 기물 목록
+  useEffect(() => {
+    fetch(DD_URL + "/data/ko_KR/tft-unlockable.json")
+      .then((res) => res.json())
+      .then((unlockData) => {
+        fetch(DD_URL + "/data/ko_KR/tft-champion.json")
+          .then((res) => res.json())
+          .then((champData) => {
+            const list = [];
+            for (const key in champData.data) {
+              const c = champData.data[key];
+              list.push({
+                id: c.id,                                            // DA_Jax19
+                name: c.name,                                        // 잭스
+                cost: c.cost,                                        // 1~5, 7
+                image: DD_URL + "/img/" + c.image.group + "/" + c.image.icon,
+                unlock: unlockData.data[c.id] !== undefined,         // 해금 목록에 있으면 🔒
+              });
+            }
+            list.sort((a, b) => a.cost - b.cost);                    // 코스트 순
+            setUnits(list);
+          });
+      });
+  }, []);
+
+  // 화면 열릴 때 메타 순위 전체 불러오기
+  useEffect(() => {
+    fetch("/api/meta/rank")
+      .then((res) => res.json())
+      .then((data) => setMetas(data));
+  }, []);
+
+  const ranks = metas.slice(0, 5);                     // 메타 순위 TOP5
 
   // 기물 누르기 → 내 기물에 추가
   const addUnit = (unit) => {
@@ -54,11 +67,34 @@ function Main() {
 
   const reset = () => {
     setSelected([]);
+    setRecommends([]);
     setShowResult(false);
   };
 
+  // 덱 추천 : 고른 기물이 핵심 기물 8개 중 몇 개 겹치는지
+  const recommend = () => {
+    const ids = selected.map((u) => u.id);          // 고른 기물 ID 목록
+
+    const list = [];
+    metas.forEach((meta) => {
+      const match = meta.units.filter((id) => ids.includes(id)).length;
+      if (match > 0) {
+        list.push({ ...meta, match: match });       // 메타 정보 + 겹친 수
+      }
+    });
+
+    // 겹친 수 많은 순 → 같으면 평균 등수 좋은 순
+    list.sort((a, b) => {
+      if (a.match !== b.match) return b.match - a.match;
+      return a.avgPlacement - b.avgPlacement;
+    });
+
+    setRecommends(list);
+    setShowResult(true);
+  };
+
   // 코스트 탭 + 검색어로 걸러진 기물 목록
-  const filtered = UNITS.filter(
+  const filtered = units.filter(
     (u) => (cost === "전체" || u.cost === cost) && u.name.includes(keyword)
   );
 
@@ -99,8 +135,8 @@ function Main() {
           {slots.map((unit, i) =>
             unit ? (
               <button key={i} type="button" className={`slot cost${unit.cost}`}
-                onClick={() => removeUnit(unit.id)} title="누르면 빠져요">
-                {unit.cost}코
+                onClick={() => removeUnit(unit.id)} title={unit.name + " (누르면 빠져요)"}>
+                <img src={unit.image} alt={unit.name} />
               </button>
             ) : (
               <span key={i} className="slot empty">+</span>
@@ -124,8 +160,8 @@ function Main() {
             <button key={unit.id} type="button"
               className={selected.some((u) => u.id === unit.id) ? "unit-pick picked" : "unit-pick"}
               onClick={() => addUnit(unit)}
-              title={unit.unlock ? unit.unlockText : unit.name}>
-              <span className={`unit cost${unit.cost}`}></span>
+              title={unit.name}>
+              <img src={unit.image} alt={unit.name} className={`unit cost${unit.cost}`} />
               <span>{unit.name}</span>
               {unit.unlock && <span className="lock">🔒</span>}
             </button>
@@ -133,7 +169,7 @@ function Main() {
         </div>
 
         <button type="button" className="btn btn-primary btn-full"
-          disabled={selected.length === 0} onClick={() => setShowResult(true)}>
+          disabled={selected.length === 0} onClick={recommend}>
           ✦ 내 기물로 덱 추천받기 →
         </button>
       </section>
@@ -150,24 +186,30 @@ function Main() {
         </div>
 
         {showResult ? (
-          <div className="deck-list">
-            {RECOMMENDS.map((deck, i) => (
-              <div key={deck.metaId} className={i === 0 ? "deck deck-first" : "deck"}>
-                <div className="deck-top">
-                  <span className="chip rank-chip">♛ 추천 {i + 1}위</span>
-                  <span className="chip match">기물 일치 {deck.match}</span>
+          recommends.length === 0 ? (
+            <p className="empty-msg">고른 기물로 갈 만한 덱이 없어요. 다른 기물도 골라 보세요!</p>
+          ) : (
+            <div className="deck-list">
+              {recommends.slice(0, 3).map((deck, i) => (
+                <div key={deck.metaId} className={i === 0 ? "deck deck-first" : "deck"}>
+                  <div className="deck-top">
+                    <span className="chip rank-chip">♛ 추천 {i + 1}위</span>
+                    <span className="chip match">기물 일치 {deck.match}/{deck.units.length}</span>
+                  </div>
+                  <h3>{deck.metaName}</h3>
+                  <div className="deck-units">
+                    {deck.units.map((id) => (
+                      <img key={id} src={unitImage(id)} alt={id} className="unit" />
+                    ))}
+                  </div>
+                  <p className="sub">
+                    평균 {deck.avgPlacement}등 · 순방률 {deck.top4Rate}% · {deck.games}판
+                  </p>
+                  <Link to={`/recommend/detail/${deck.metaId}`} className="btn">덱 상세 보기 →</Link>
                 </div>
-                <h3>{deck.metaName}</h3>
-                <div className="deck-units">
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <span key={n} className="unit"></span>)}
-                </div>
-                <p className="sub">
-                  평균 {deck.avgPlacement}등 · 순방률 {deck.top4Rate}% · {deck.games}판
-                </p>
-                <Link to={`/recommend/detail/${deck.metaId}`} className="btn">덱 상세 보기 →</Link>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )
         ) : (
           <p className="empty-msg">기물을 고르고 [내 기물로 덱 추천받기]를 눌러 주세요</p>
         )}
@@ -185,7 +227,8 @@ function Main() {
         </div>
 
         <div className="rank-list">
-          {RANKS.map((deck, i) => (
+          {ranks.length === 0 && <p className="empty-msg">아직 데이터를 모으는 중이에요</p>}
+          {ranks.map((deck, i) => (
             <Link key={deck.metaId} to={`/recommend/detail/${deck.metaId}`} className="rank">
               <span className={`rank-no no${i + 1}`}>{i + 1}</span>
               <div>

@@ -1,12 +1,6 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import "../css/admin.css";
 
-// 수집 현황 : 아직 가짜 데이터 (나중에 /api/admin/status로 바꿈)
-const STATUS = {
-  gameCount: 0,
-  patch: "19.2b",
-  lastCollected: "-",
-};
 
 function Admin() {
   const [collecting, setCollecting] = useState(false);   // 수집 중인지
@@ -15,6 +9,19 @@ function Admin() {
   const [saved, setSaved] = useState(0);                  // 이번에 저장한 게임 수
   const [message, setMessage] = useState("");
   const stopRef = useRef(false);                          // 멈추기 눌렀는지
+  const [status, setStatus] = useState({ gameCount: 0, patch: "-", lastCollected: null });
+
+  // 수집 현황 불러오기
+  const loadStatus = () => {
+    fetch("/api/admin/status")
+      .then((res) => res.json())
+      .then((data) => setStatus(data));
+  };
+
+  // 화면 처음 열릴 때 한 번
+  useEffect(() => {
+    loadStatus();
+  }, []);
 
   // 랭커 1명 수집 → 끝나면 다음 랭커
   const collectNext = () => {
@@ -28,16 +35,19 @@ function Admin() {
         if (data.limited) {
           setCollecting(false);
           setMessage("라이엇 호출 제한에 걸렸어요. 2분 뒤 [수집 시작]을 다시 눌러 주세요.");
+          loadStatus();
           return;
         }
         if (data.done) {
           setCollecting(false);
           setMessage("수집 완료!");
+          loadStatus();
           return;
         }
         if (stopRef.current) {
           setCollecting(false);
           setMessage("수집을 멈췄어요. 다시 누르면 이어서 해요.");
+          loadStatus();
           return;
         }
         collectNext();   // 다음 랭커
@@ -45,7 +55,10 @@ function Admin() {
       .catch(() => {
         setCollecting(false);
         setMessage("오류가 났어요. 서버 콘솔을 확인해 주세요.");
+        loadStatus();
       });
+
+
   };
 
   const startCollect = () => {
@@ -73,9 +86,9 @@ function Admin() {
       <section className="card admin-section">
         <h2>수집 현황</h2>
         <div className="admin-stats">
-          <div><span className="sub">저장된 게임 수</span><b>{STATUS.gameCount.toLocaleString()}판</b></div>
-          <div><span className="sub">현재 패치</span><b>{STATUS.patch}</b></div>
-          <div><span className="sub">마지막 수집</span><b>{STATUS.lastCollected}</b></div>
+          <div><span className="sub">저장된 게임 수</span><b>{status.gameCount.toLocaleString()}판</b></div>
+          <div><span className="sub">현재 패치</span><b>{status.patch}</b></div>
+          <div><span className="sub">마지막 수집</span><b>{status.lastCollected || "-"}</b></div>
         </div>
       </section>
 

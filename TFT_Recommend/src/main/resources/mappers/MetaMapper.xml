@@ -2,8 +2,8 @@
 <!DOCTYPE mapper 
 	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
-<mapper namespace="com.example.property.mapper.MetaMapper">
+  
+<mapper namespace="com.example.tftRecommend.mapper.MetaMapper"> 
 	<select id="selectMetaRank" resultType="com.example.tftRecommend.dto.GameMetaDTO">
 		SELECT M.META_ID,
 		       M.META_NAME,
@@ -17,5 +17,17 @@
 		GROUP BY M.META_ID, M.META_NAME
 		HAVING COUNT(*) &gt;= #{minGames}
 		ORDER BY AVG_PLACEMENT
+	</select>
+	
+	<!-- 메타 하나의 핵심 기물 : 많이 쓰인 순 8개 -->
+	<select id="selectCoreUnits" resultType="string">
+		SELECT U.CHARACTER_ID
+		FROM GAME_RESULT R
+		JOIN GAME_UNIT U ON R.RESULT_ID = U.RESULT_ID
+		WHERE R.META_ID = #{metaId}
+		  AND R.GAME_DATETIME &gt;= #{patchStart}
+		GROUP BY U.CHARACTER_ID
+		ORDER BY COUNT(*) DESC
+		FETCH FIRST 8 ROWS ONLY
 	</select>
 </mapper>

@@ -230,3 +230,16 @@
   justify-content: center;
   font-size: 11px;
 }
+
+/* 내 기물 칸 안의 기물 이미지 */
+.slot {
+  overflow: hidden;   /* 칸 밖으로 넘치는 부분 자르기 */
+  padding: 0;
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;  /* 비율 유지하면서 칸을 꽉 채우기 */
+  border-radius: 50%; /* 동그란 칸에 맞추기 */
+  display: block;
+}

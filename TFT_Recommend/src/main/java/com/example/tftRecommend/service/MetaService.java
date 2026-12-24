@@ -21,7 +21,17 @@ public class MetaService {
 	@Value("${tft.min-games}")
 	private int minGames;
 	
+	
 	public List<GameMetaDTO>getMetaRank(){
-		return metaMapper.selectMetaRank(patchStart, minGames); 
+		List<GameMetaDTO> list = metaMapper.selectMetaRank(patchStart, minGames);
+		//메타마다 (8개 기물 많이 쓴거 ) 
+		for(GameMetaDTO meta:list) {
+			meta.setUnits(metaMapper.selectCoreUnits(meta.getMetaId(), patchStart));
+		}
+		return list;
 	}
+	
+
+
+	
 }

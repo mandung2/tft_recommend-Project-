@@ -1,5 +1,7 @@
 package com.example.tftRecommend.dto;
 
+import java.util.List;
+
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -15,4 +17,6 @@ public class GameMetaDTO {
 	private double avgPlacement; // 평균 등수
 	private int top4Rate;        // 순방률 %
 	private int winRate; 		//승률
+	
+	private List<String> units;   // 핵심 기물 8개 (DA_Jax19 …)
 }
