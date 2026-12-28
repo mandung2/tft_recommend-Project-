@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tftRecommend.mapper.BoardMapper">
+
+	<!-- 목록 -->
+	<select id="selectBoardList" resultType="com.example.tftRecommend.dto.BoardDTO">
+		SELECT B.BOARD_ID, B.BOARD_TITLE, B.BOARD_HIT, B.BOARD_DATE, B.MEMBER_ID, M.MEMBER_NAME
+		FROM BOARD B
+		JOIN MEMBER M ON B.MEMBER_ID = M.MEMBER_ID
+		<if test="keyword != null and keyword != ''">
+			WHERE B.BOARD_TITLE LIKE '%' || #{keyword} || '%'
+		</if>
+		ORDER BY B.BOARD_ID DESC
+		OFFSET #{offset} ROWS FETCH NEXT 10 ROWS ONLY
+	</select>
+
+	<!-- 전체 글 수  -->
+	<select id="countBoard" resultType="int">
+		SELECT COUNT(*) FROM BOARD
+		<if test="keyword != null and keyword != ''">
+			WHERE BOARD_TITLE LIKE '%' || #{keyword} || '%'
+		</if>
+	</select>
+	
+		<!-- 상세  -->
+	<select id="selectBoardDetail" resultType="com.example.tftRecommend.dto.BoardDTO">
+		SELECT B.BOARD_ID, B.BOARD_TITLE, B.BOARD_CONTENT, B.BOARD_HIT, B.BOARD_DATE,
+		       B.MEMBER_ID, M.MEMBER_NAME
+		FROM BOARD B
+		JOIN MEMBER M ON B.MEMBER_ID = M.MEMBER_ID
+		WHERE B.BOARD_ID = #{boardId}
+	</select>
+
+	<!-- 조회수 +1 -->
+	<update id="updateHit">
+		UPDATE BOARD SET BOARD_HIT = BOARD_HIT + 1 WHERE BOARD_ID = #{boardId}
+	</update>
+
+	<!-- 사진들  -->
+	<select id="selectPhotos" resultType="com.example.tftRecommend.dto.BoardPhotoDTO">
+		SELECT PHOTO_ID, PHOTO_NAME, BOARD_ID
+		FROM BOARD_PHOTO
+		WHERE BOARD_ID = #{boardId}
+		ORDER BY PHOTO_ID
+	</select>
+	
+	
+	<!-- 등록 -->
+	<insert id="insertBoard" parameterType="com.example.tftRecommend.dto.BoardDTO">
+		<selectKey keyProperty="boardId" resultType="int" order="BEFORE">
+			SELECT SEQ_BOARD.NEXTVAL FROM DUAL
+		</selectKey>
+		INSERT INTO BOARD (BOARD_ID, BOARD_TITLE, BOARD_CONTENT, BOARD_HIT, BOARD_DATE, MEMBER_ID)
+		VALUES (#{boardId}, #{boardTitle}, #{boardContent}, 0, SYSDATE, #{memberId})
+	</insert>
+
+	<insert id="insertPhoto">
+		INSERT INTO BOARD_PHOTO (PHOTO_ID, PHOTO_NAME, BOARD_ID)
+		VALUES (SEQ_PHOTO.NEXTVAL, #{photoName}, #{boardId})
+	</insert>
+	
+	<!-- 수정 -->
+	<update id="updateBoard">
+		UPDATE BOARD
+		   SET BOARD_TITLE = #{boardTitle},
+		       BOARD_CONTENT = #{boardContent}
+		 WHERE BOARD_ID = #{boardId}
+	</update>
+
+	<!-- 사진 1장 -->
+	<select id="selectPhoto" resultType="com.example.tftRecommend.dto.BoardPhotoDTO">
+		SELECT PHOTO_ID, PHOTO_NAME, BOARD_ID FROM BOARD_PHOTO WHERE PHOTO_ID = #{photoId}
+	</select>
+
+	<!-- 사진 1장 삭제 -->
+	<delete id="deletePhoto">
+		DELETE FROM BOARD_PHOTO WHERE PHOTO_ID = #{photoId}
+	</delete>
+
+	<!-- 사진 수 -->
+	<select id="countPhotos" resultType="int">
+		SELECT COUNT(*) FROM BOARD_PHOTO WHERE BOARD_ID = #{boardId}
+	</select>
+	
+	<!-- 삭제 BOARD_PHOTO, BOARD_COMMENT 행은 CASCADE 로 자동 삭제 -->
+	<delete id="deleteBoard">
+		DELETE FROM BOARD WHERE BOARD_ID = #{boardId}
+	</delete>
+
+</mapper>

@@ -208,3 +208,34 @@
   font-size: 10px;
   font-weight: 700;
 }
+
+/* 첨부 사진 : 와이어프레임용 고정 높이 상자 → 사진 크기에 맞게 */
+.post-photo {
+  height: auto;            /* 고정 높이(320px) 풀기 → 사진 높이만큼 늘어남 */
+  display: block;
+  padding: 0;
+  margin-top: 12px;
+  background: none;
+  border: none;
+}
+.post-photo img {
+  width: 100%;             /* 글 폭에 맞추기 */
+  height: auto;            /* 비율 그대로 */
+  max-height: 600px;       /* 너무 긴 사진은 600px까지만 */
+  object-fit: contain;     /* 잘리지 않게 전체 보이기 */
+  border-radius: 12px;
+  display: block;
+}
+
+/* 관리자 뱃지 */
+.admin-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b5cf6, #c084fc);   /* 사이트 보라색 */
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}

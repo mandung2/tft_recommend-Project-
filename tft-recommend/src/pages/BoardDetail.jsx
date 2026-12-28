@@ -1,52 +1,103 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useState, useEffect } from "react";
+import { Link, useParams, useNavigate } from "react-router";
 import "../css/board.css";
 
-// ===== 화면 확인용 가짜 데이터 (나중에 Spring API로 바꿈) =====
-// 로그인한 회원 (null로 바꾸면 비회원 화면을 볼 수 있음)
-const loginMember = { memberId: 1, memberName: "[내 닉네임]", admin: false };
-
-const BOARD = {
-  boardTitle: "[게시글 제목] 이번 패치 4코 리롤 후기",
-  memberId: 1,
-  memberName: "[내 닉네임]",
-  boardDate: "2026.12.22",
-  boardHit: 12,
-  boardContent: "[본문 내용]\n여러 줄로 쓴 글도\n줄바꿈이 그대로 보여요.",
-  photos: ["사진1"],      // BOARD_PHOTO에서 가져온 사진 이름들 (없으면 빈 배열)
-};
-
-const COMMENTS = [
-  { commentId: 1, memberId: 2, memberName: "[닉네임]", commentDate: "2026.12.22 18:20", commentContent: "[댓글 내용]" },
-  { commentId: 2, memberId: 1, memberName: "[내 닉네임]", commentDate: "2026.12.22 18:25", commentContent: "[내가 쓴 댓글]" },
-];
+// 관리자 회원 번호 (뱃지 표시용. 권한 확인은 서버에서 함)
+const ADMIN_MEMBER_ID = 21;
 
 function BoardDetail() {
   const { id } = useParams();                       // 주소의 /board/detail/{id}
-  const [comments, setComments] = useState(COMMENTS);
+  const [board, setBoard] = useState(null);         // 게시글
+  const [me, setMe] = useState({ login: false });   // 로그인한 사람
+  const [comments, setComments] = useState([]);     // 댓글 (다음 단계에서 연결)
   const [content, setContent] = useState("");       // 댓글 입력칸
+  const navigate = useNavigate();
+  
+  
+  // 댓글 불러오기
+  const loadComments = () => {
+    fetch("/api/comment/list/" + id)
+      .then((res) => res.json())
+      .then((data) => setComments(data));
+  };
 
-  // 작성자 본인이거나 관리자면 수정·삭제 버튼을 보여 준다
-  const canEdit = loginMember && (loginMember.memberId === BOARD.memberId || loginMember.admin);
+  useEffect(() => {
+    loadComments();
+  }, [id]);
 
-  // 댓글 등록 (나중에 POST /api/comment 로 바꿈)
+  // 글 삭제
+  const deleteBoard = () => {
+    if (!confirm("정말 삭제할까요? 사진과 댓글도 함께 지워져요")) return;
+
+    fetch("/api/board/delete/" + id, { method: "POST" })
+      .then((res) => res.json())
+      .then((ok) => {
+        if (ok) {
+          alert("삭제되었습니다");
+          navigate("/board");
+        } else {
+          alert("삭제할 수 없습니다");
+        }
+      });
+  };
+
+  // 게시글 불러오기 (조회수 +1)
+  useEffect(() => {
+    fetch("/api/board/detail/" + id)
+      .then((res) => res.json())
+      .then((data) => setBoard(data));
+  }, [id]);
+
+  // 로그인한 사람 (수정·삭제 버튼, 댓글 입력칸 보여 줄지)
+  useEffect(() => {
+    fetch("/api/member/me")
+      .then((res) => res.json())
+      .then((data) => setMe(data));
+  }, []);
+
+  // 댓글 등록·삭제 : 다음 단계에서 Spring 과 연결
+    // 댓글 등록
   const addComment = () => {
     if (content.trim() === "") return;
-    const newComment = {
-      commentId: Date.now(),
-      memberId: loginMember.memberId,
-      memberName: loginMember.memberName,
-      commentDate: "방금",
-      commentContent: content,
-    };
-    setComments([...comments, newComment]);
-    setContent("");
+
+    fetch("/api/comment/write", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ boardId: Number(id), commentContent: content }),
+    })
+      .then((res) => res.json())
+      .then((ok) => {
+        if (ok) {
+          setContent("");
+          loadComments();         // 목록 다시 불러오기
+        } else {
+          alert("로그인이 필요합니다");
+        }
+      });
   };
 
-  // 댓글 삭제 (나중에 DELETE 요청으로 바꿈)
+  // 댓글 삭제
   const deleteComment = (commentId) => {
-    setComments(comments.filter((c) => c.commentId !== commentId));
+    if (!confirm("댓글을 삭제할까요?")) return;
+
+    fetch("/api/comment/delete/" + commentId, { method: "POST" })
+      .then((res) => res.json())
+      .then((ok) => {
+        if (ok) loadComments();
+        else alert("삭제할 수 없습니다");
+      });
   };
+
+  // 날짜 보기 좋게
+  const formatDate = (date) => new Date(date).toLocaleString("ko-KR");
+
+  // 아직 불러오는 중
+  if (board === null) {
+    return <p className="sub">불러오는 중…</p>;
+  }
+
+  // 작성자 본인이거나 관리자면 수정·삭제 버튼을 보여 준다
+  const canEdit = me.login && (me.memberId === board.memberId || me.admin);
 
   return (
     <div className="board-narrow">
@@ -55,22 +106,28 @@ function BoardDetail() {
       {/* ===== 게시글 ===== */}
       <article className="card post">
         <div className="post-head">
-          <h1>{BOARD.boardTitle}</h1>
+          <h1>{board.boardTitle}</h1>
           <div className="post-info">
-            <span className="sub">{BOARD.memberName} · {BOARD.boardDate} · 조회 {BOARD.boardHit} · 글 번호 {id}</span>
+           <span className="sub">
+  {board.memberName}
+  {board.memberId === ADMIN_MEMBER_ID && <span className="admin-badge">관리자</span>}
+  {" · "}{formatDate(board.boardDate)} · 조회 {board.boardHit}
+</span>
             {canEdit && (
-              <div className="post-btns">
-                <Link to={`/board/update/${id}`} className="btn">수정</Link>
-                <button type="button" className="btn">삭제</button>
-              </div>
-            )}
+            <div className="post-btns">
+            {me.memberId === board.memberId && <Link to={`/board/update/${id}`} className="btn">수정</Link>}
+            <button type="button" className="btn" onClick={deleteBoard}>삭제</button>
+             </div>
+              )}
           </div>
         </div>
 
-        <p className="post-content">{BOARD.boardContent}</p>
+        <p className="post-content">{board.boardContent}</p>
 
-        {BOARD.photos.map((photo) => (
-          <div key={photo} className="post-photo">[첨부 사진: {photo}]</div>
+        {board.photos.map((photo) => (
+          <div key={photo.photoId} className="post-photo">
+            <img src={"/api/upload/" + photo.photoName} alt="첨부 사진" />
+          </div>
         ))}
       </article>
 
@@ -78,7 +135,7 @@ function BoardDetail() {
       <section className="card comments">
         <h2>댓글 {comments.length}</h2>
 
-        {loginMember ? (
+        {me.login ? (
           <div className="comment-write">
             <input className="input" value={content}
               onChange={(e) => setContent(e.target.value)} placeholder="댓글을 입력하세요" />
@@ -92,13 +149,14 @@ function BoardDetail() {
           <div key={c.commentId} className="comment">
             <span className="comment-profile"></span>
             <div className="comment-body">
-              <div>
+               <div>
                 <b>{c.memberName}</b>
-                <span className="sub"> · {c.commentDate}</span>
+                {c.memberId === ADMIN_MEMBER_ID && <span className="admin-badge">관리자</span>}
+                <span className="sub"> · {formatDate(c.commentDate)}</span>
               </div>
               <p>{c.commentContent}</p>
             </div>
-            {loginMember && loginMember.memberId === c.memberId && (
+            {me.login && (me.memberId === c.memberId || me.admin) && (
               <button type="button" className="btn btn-small" onClick={() => deleteComment(c.commentId)}>삭제</button>
             )}
           </div>

@@ -1,18 +1,19 @@
 package com.example.tftRecommend.controller;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.tftRecommend.dto.MemberDTO;
 import com.example.tftRecommend.service.CollectService;
 import com.example.tftRecommend.service.RiotApiService;
 
-import tools.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpSession;
 
 @RestController
 public class AdminController {
@@ -41,12 +42,34 @@ public class AdminController {
 	private CollectService collectService;
 	
 	@PostMapping("/api/admin/collect/next")
-	public Map<String, Object> collectNext() {
+	public Map<String, Object> collectNext(HttpSession session) {
+		if(!isAdmin(session)) {
+			Map<String, Object> result = new HashMap<>();
+			result.put("denied", true);
+			return result;
+		}
+		
 		return collectService.collectNext();
 	}
 	
 	@GetMapping("/api/admin/status")
-	public Map<String, Object> status() {
+	public Map<String, Object> status(HttpSession session) {
+		if(!isAdmin(session)) {
+			Map<String, Object>result = new HashMap<>();
+			result.put("denied", true);
+			return result;
+		}
 		return collectService.getStatus();
 	}
+	@Value("${tft.admin-id}")
+	private String adminId;
+	
+	private boolean isAdmin(HttpSession session) {
+		MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
+		if(loginMember == null)
+			return false;
+		return adminId.equals(loginMember.getMemberLoginid());
+	}
+	
+	
 }

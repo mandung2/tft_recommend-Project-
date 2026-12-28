@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.tftRecommend.mapper.CommentMapper">
+
+	<!-- 댓글들 -->
+	<select id="selectComments" resultType="com.example.tftRecommend.dto.BoardCommentDTO">
+		SELECT C.COMMENT_ID, C.COMMENT_CONTENT, C.COMMENT_DATE, C.BOARD_ID, C.MEMBER_ID, M.MEMBER_NAME
+		FROM BOARD_COMMENT C
+		JOIN MEMBER M ON C.MEMBER_ID = M.MEMBER_ID
+		WHERE C.BOARD_ID = #{boardId}
+		ORDER BY C.COMMENT_ID
+	</select>
+
+	<!-- 댓글 하나 조회 -->
+	<select id="selectComment" resultType="com.example.tftRecommend.dto.BoardCommentDTO">
+		SELECT COMMENT_ID, BOARD_ID, MEMBER_ID
+		FROM BOARD_COMMENT
+		WHERE COMMENT_ID = #{commentId}
+	</select>
+
+	<!--댓글 추가-->
+	<insert id="insertComment">
+		INSERT INTO BOARD_COMMENT (COMMENT_ID, COMMENT_CONTENT, COMMENT_DATE, BOARD_ID, MEMBER_ID)
+		VALUES (SEQ_COMMENT.NEXTVAL, #{commentContent}, SYSDATE, #{boardId}, #{memberId})
+	</insert>
+	
+	<!--댓글 삭제-->
+	<delete id="deleteComment">
+		DELETE FROM BOARD_COMMENT WHERE COMMENT_ID = #{commentId}
+	</delete>
+
+</mapper>

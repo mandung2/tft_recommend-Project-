@@ -1,6 +1,7 @@
 package com.example.tftRecommend.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.example.tftRecommend.dto.MemberDTO;
@@ -28,4 +29,15 @@ public class MemberService {
 	public MemberDTO login(MemberDTO member) {
 			return memberMapper.selectLogin(member);
 	}
+	
+	//삭제 
+	@Value("${tft.admin-id}")
+	private String adminId;
+
+	// 이 회원이 관리자인지
+	public boolean isAdmin(MemberDTO member) {
+		if (member == null) return false;
+		return adminId.equals(member.getMemberLoginid());
+	}
+	
 }

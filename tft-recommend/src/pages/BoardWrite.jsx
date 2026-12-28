@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import "../css/board.css";
 
@@ -7,6 +7,18 @@ function BoardWrite() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [files, setFiles] = useState([]);     // 고른 사진 파일들 (최대 10장)
+
+  // 들어올 때 : 로그인 안 했으면 로그인 화면으로
+  useEffect(() => {
+    fetch("/api/member/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.login) {
+          alert("로그인이 필요합니다");
+          navigate("/member/login");
+        }
+      });
+  }, []);
 
   // 사진 고르기: 원래 고른 사진 뒤에 새로 고른 사진을 붙인다
   const pickFiles = (e) => {
@@ -20,11 +32,31 @@ function BoardWrite() {
     setFiles(files.filter((f, i) => i !== index));
   };
 
+  // 등록 : FormData 에 글과 사진을 담아 보내기
   const write = (e) => {
     e.preventDefault();
-    if (title.trim() === "" || content.trim() === "") return;
-    // 기능 연결은 나중에:
-    // FormData에 title, content, files를 담아 POST /api/board → 성공하면 상세 화면으로
+    if (title.trim() === "" || content.trim() === "") {
+      alert("제목과 내용을 입력해 주세요");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("boardTitle", title);          // Controller @RequestParam 이름과 똑같이
+    formData.append("boardContent", content);
+    files.forEach((file) => formData.append("files", file));   // 같은 이름으로 여러 번 → List<MultipartFile>
+
+    fetch("/api/board/write", {
+      method: "POST",
+      body: formData,                              // FormData 는 headers 를 적지 않는다
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.boardId) {
+          navigate(`/board/detail/${data.boardId}`);   // 방금 쓴 글로
+        } else {
+          alert(data.message);                     // 로그인 필요, 10장 초과, 이미지 아님
+        }
+      });
   };
 
   return (

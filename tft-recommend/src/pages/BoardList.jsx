@@ -1,34 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import "../css/board.css";
 
-// ===== 화면 확인용 가짜 데이터 (나중에 Spring API로 바꿈) =====
-// 이름은 DTO 필드 이름과 맞춰 둠 (boardId, boardTitle, memberName, boardDate, boardHit)
-const BOARDS = [];
-for (let i = 23; i >= 1; i--) {
-  BOARDS.push({
-    boardId: i,
-    boardTitle: i % 3 === 0 ? `이번 패치 4코 리롤 후기 ${i}` : `[게시글 제목] ${i}`,
-    memberName: `[닉네임${i % 5}]`,
-    boardDate: "2026.12.22",
-    boardHit: i * 3,
-  });
-}
-
-const PAGE_SIZE = 10;   // 한 페이지에 10개
+// 관리자 회원 번호 (뱃지 표시용. 권한 확인은 서버에서 함)
+const ADMIN_MEMBER_ID = 21;
 
 function BoardList() {
   const [keyword, setKeyword] = useState("");     // 검색칸에 친 글자
   const [search, setSearch] = useState("");       // [검색]을 눌렀을 때 확정된 검색어
   const [page, setPage] = useState(1);            // 지금 페이지
+  const [list, setList] = useState([]);           // 이번 페이지 글 10개
+  const [total, setTotal] = useState(0);          // 전체 글 수
+  const [totalPage, setTotalPage] = useState(1);  // 전체 페이지 수
 
-  // 제목에 검색어가 들어간 글만 (나중에는 서버가 LIKE로 걸러서 줌)
-  const filtered = BOARDS.filter((b) => b.boardTitle.includes(search));
-
-  // 페이지 계산
-  const totalPage = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const start = (page - 1) * PAGE_SIZE;
-  const pageList = filtered.slice(start, start + PAGE_SIZE);
+  // 페이지나 검색어가 바뀔 때마다 서버에서 다시 가져오기
+  useEffect(() => {
+    fetch(`/api/board/list?page=${page}&keyword=${search}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setList(data.list);
+        setTotal(data.total);
+        setTotalPage(Math.max(1, data.totalPage));   // 글이 0개여도 1페이지는 보이게
+      });
+  }, [page, search]);
 
   const pages = [];
   for (let i = 1; i <= totalPage; i++) pages.push(i);
@@ -39,14 +33,16 @@ function BoardList() {
     setPage(1);          // 검색하면 1페이지부터
   };
 
+  // 날짜 보기 좋게 : 2026. 12. 28.
+  const formatDate = (date) => new Date(date).toLocaleDateString("ko-KR");
+
   return (
     <>
       <div className="board-top">
         <div>
           <h1>자유게시판</h1>
-          <p className="sub">롤체 이야기, 덱 사진 자유롭게 나눠요 · 총 {filtered.length}개</p>
+          <p className="sub">롤체 이야기, 덱 사진 자유롭게 나눠요 · 총 {total}개</p>
         </div>
-        {/* 나중에: 로그인 안 했으면 로그인 화면으로 */}
         <Link to="/board/write" className="btn btn-primary">✎ 글쓰기</Link>
       </div>
 
@@ -67,14 +63,19 @@ function BoardList() {
           <span>조회</span>
         </div>
 
-        {pageList.length === 0 && <p className="board-empty">검색 결과가 없어요</p>}
+        {list.length === 0 && (
+          <p className="board-empty">{search ? "검색 결과가 없어요" : "아직 글이 없어요"}</p>
+        )}
 
-        {pageList.map((b) => (
+        {list.map((b) => (
           <div key={b.boardId} className="board-row">
             <span className="sub">{b.boardId}</span>
             <Link to={`/board/detail/${b.boardId}`} className="board-title">{b.boardTitle}</Link>
-            <span>{b.memberName}</span>
-            <span className="sub">{b.boardDate}</span>
+           <span>
+  {b.memberName}
+  {b.memberId === ADMIN_MEMBER_ID && <span className="admin-badge">관리자</span>}
+</span>
+            <span className="sub">{formatDate(b.boardDate)}</span>
             <span className="sub">{b.boardHit}</span>
           </div>
         ))}

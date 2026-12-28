@@ -13,4 +13,6 @@ public class BoardCommentDTO {
 	private Date commentDate; //등록일 
 	private int boardId; //게시글 아이디
 	private int memberId; //회원 아이디 
+	
+	private String memberName; 
 }

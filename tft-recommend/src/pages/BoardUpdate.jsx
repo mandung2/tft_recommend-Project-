@@ -1,24 +1,38 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useState, useEffect } from "react";
+import { Link, useParams, useNavigate } from "react-router";
 import "../css/board.css";
-
-// ===== 화면 확인용 가짜 데이터 (나중에 GET /api/board/{id} 로 받아 옴) =====
-const BOARD = {
-  boardTitle: "[원래 제목] 이번 패치 4코 리롤 후기",
-  boardContent: "[원래 내용]",
-  photos: [
-    { photoId: 1, photoName: "사진1.png" },
-    { photoId: 2, photoName: "사진2.png" },
-  ],
-};
 
 function BoardUpdate() {
   const { id } = useParams();                               // 주소의 /board/update/{id}
-  const [title, setTitle] = useState(BOARD.boardTitle);     // 원래 제목으로 채워 둠
-  const [content, setContent] = useState(BOARD.boardContent);
-  const [oldPhotos, setOldPhotos] = useState(BOARD.photos); // 원래 있던 사진 (남길 것)
+  const navigate = useNavigate();
+
+  const [loaded, setLoaded] = useState(false);              // 원래 글을 다 불러왔는지
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [oldPhotos, setOldPhotos] = useState([]);           // 원래 있던 사진 (남길 것)
   const [deleteIds, setDeleteIds] = useState([]);           // 지울 사진 번호
   const [files, setFiles] = useState([]);                   // 새로 추가한 사진
+
+  // 들어올 때 : 내가 쓴 글인지 확인 → 원래 제목·내용·사진 채우기
+  useEffect(() => {
+    fetch("/api/member/me")
+      .then((res) => res.json())
+      .then((me) => {
+        fetch("/api/board/edit/" + id)
+          .then((res) => res.json())
+          .then((board) => {
+            if (!me.login || me.memberId !== board.memberId) {
+              alert("작성자만 수정할 수 있습니다");
+              navigate(`/board/detail/${id}`);
+              return;
+            }
+            setTitle(board.boardTitle);
+            setContent(board.boardContent);
+            setOldPhotos(board.photos);
+            setLoaded(true);
+          });
+      });
+  }, [id]);
 
   const total = oldPhotos.length + files.length;            // 지금 사진 수 (최대 10장)
 
@@ -39,12 +53,37 @@ function BoardUpdate() {
     setFiles(files.filter((f, i) => i !== index));
   };
 
+  // 수정 완료 : FormData 에 제목·내용·새 사진·지울 사진 번호를 담아 보내기
   const update = (e) => {
     e.preventDefault();
-    if (title.trim() === "" || content.trim() === "") return;
-    // 기능 연결은 나중에:
-    // FormData에 title, content, deleteIds, files를 담아 PUT /api/board/{id} → 성공하면 상세 화면으로
+    if (title.trim() === "" || content.trim() === "") {
+      alert("제목과 내용을 입력해 주세요");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("boardTitle", title);
+    formData.append("boardContent", content);
+    files.forEach((file) => formData.append("files", file));                 // 새 사진들
+    deleteIds.forEach((photoId) => formData.append("deletePhotoIds", photoId)); // 지울 사진 번호들
+
+    fetch("/api/board/update/" + id, {
+      method: "POST",
+      body: formData,
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.boardId) {
+          navigate(`/board/detail/${id}`);    // 수정한 글로
+        } else {
+          alert(data.message);
+        }
+      });
   };
+
+  if (!loaded) {
+    return <p className="sub">불러오는 중…</p>;
+  }
 
   return (
     <div className="board-narrow">
@@ -74,8 +113,7 @@ function BoardUpdate() {
             {/* 원래 있던 사진 */}
             {oldPhotos.map((p) => (
               <div key={p.photoId} className="photo-preview">
-                {/* 나중에: <img src={`/upload/${p.photoName}`} /> */}
-                <div className="photo-old">{p.photoName}</div>
+                <img src={"/api/upload/" + p.photoName} alt="원래 사진" />
                 <button type="button" onClick={() => removeOld(p.photoId)}>✕</button>
               </div>
             ))}
