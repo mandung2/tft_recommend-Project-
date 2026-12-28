@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router";
 import "../css/admin.css";
 
 
@@ -10,6 +11,7 @@ function Admin() {
   const [message, setMessage] = useState("");
   const stopRef = useRef(false);                          // 멈추기 눌렀는지
   const [status, setStatus] = useState({ gameCount: 0, patch: "-", lastCollected: null });
+  const [isAdmin, setIsAdmin] = useState(null);   // null = 확인 중, true/false
 
   // 수집 현황 불러오기
   const loadStatus = () => {
@@ -18,9 +20,14 @@ function Admin() {
       .then((data) => setStatus(data));
   };
 
-  // 화면 처음 열릴 때 한 번
+  // 화면 처음 열릴 때 : 관리자인지 확인 → 맞으면 수집 현황
   useEffect(() => {
-    loadStatus();
+    fetch("/api/member/me")
+      .then((res) => res.json())
+      .then((data) => {
+        setIsAdmin(data.admin === true);
+        if (data.admin === true) loadStatus();
+      });
   }, []);
 
   // 랭커 1명 수집 → 끝나면 다음 랭커
@@ -74,6 +81,22 @@ function Admin() {
   };
 
   const percent = total === 0 ? 0 : Math.floor((index * 100) / total);
+
+    // 확인 중
+  if (isAdmin === null) {
+    return <p className="sub">확인 중…</p>;
+  }
+
+  // 관리자가 아닐 때
+  if (!isAdmin) {
+    return (
+      <div className="page-title">
+        <h1>관리자 페이지</h1>
+        <p className="sub">관리자만 들어올 수 있는 페이지예요</p>
+        <Link to="/" className="btn btn-primary">홈으로</Link>
+      </div>
+    );
+  }
 
   return (
     <>
