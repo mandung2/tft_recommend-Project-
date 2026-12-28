@@ -11,5 +11,8 @@ public interface MemberMapper {
 	
 	//회원가입
 	void insertMember(MemberDTO member);
+	
+	//로그인 
+	MemberDTO selectLogin(MemberDTO member);
 
 }

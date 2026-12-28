@@ -23,4 +23,9 @@ public class MemberService {
 		memberMapper.insertMember(member);
 		return true;
 	}
+	
+//	로그인 
+	public MemberDTO login(MemberDTO member) {
+			return memberMapper.selectLogin(member);
+	}
 }

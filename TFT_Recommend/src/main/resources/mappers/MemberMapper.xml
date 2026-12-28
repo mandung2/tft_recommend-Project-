@@ -14,4 +14,12 @@
 		VALUES (SEQ_MEMBER.NEXTVAL, #{memberLoginid}, #{memberPwd}, #{memberName})
 	</insert>
 
+<!-- 로그인-->
+	<select id="selectLogin" resultType="com.example.tftRecommend.dto.MemberDTO">
+		SELECT MEMBER_ID, MEMBER_LOGINID, MEMBER_NAME
+		FROM MEMBER
+		WHERE MEMBER_LOGINID = #{memberLoginid} AND MEMBER_PWD = #{memberPwd}
+	</select>
+
+
 </mapper>

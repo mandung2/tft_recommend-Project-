@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import "../css/auth.css";  
+import "../css/auth.css";
 
 function Login() {
   const [loginId, setLoginId] = useState("");
@@ -9,8 +9,28 @@ function Login() {
 
   const login = (e) => {
     e.preventDefault();               // 폼 제출 시 페이지 새로고침 막기
-    // 기능 연결은 나중에 (POST /api/member/login)
-    setError("아이디 또는 비밀번호가 맞지 않습니다");   // 화면 확인용
+
+    if (loginId === "" || loginPw === "") {
+      setError("아이디와 비밀번호를 입력해 주세요");
+      return;
+    }
+
+    fetch("/api/member/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memberLoginid: loginId,       // MemberDTO 필드 이름과 똑같이
+        memberPwd: loginPw,
+      }),
+    })
+      .then((res) => res.json())
+      .then((ok) => {
+        if (ok) {
+          window.location.href = "/";  // 홈으로 + 새로 불러오기 (헤더가 로그인 상태를 다시 확인)
+        } else {
+          setError("아이디 또는 비밀번호가 맞지 않습니다");
+        }
+      });
   };
 
   return (
