@@ -1,0 +1,13 @@
+{$SITE_ADDRESS} {
+encode gzip
+# /api로 시작하면 Spring Boot로
+handle /api/* {
+reverse_proxy backend:8100
+}
+# 나머지는 React 화면
+handle {
+root * /srv
+try_files {path} /index.html
+file_server
+}
+}

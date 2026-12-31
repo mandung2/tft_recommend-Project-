@@ -1,0 +1,30 @@
+services:
+  backend:
+    build: ./TFT_Recommend
+    restart: unless-stopped
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      riot_api_key: ${riot_api_key}
+      ADMIN_ID: ${ADMIN_ID}
+      TZ: Asia/Seoul
+    volumes:
+      - ./uploads:/upload
+    mem_limit: 2g
+
+  frontend:
+    build: ./tft-recommend
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - backend
+
+volumes:
+  caddy-data:
